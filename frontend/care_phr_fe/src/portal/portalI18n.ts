@@ -524,14 +524,21 @@ export const HI: Record<string, string> = {
 
 const TA: Record<string, string> = {
   "My profile": "என் சுயவிவரம்",
+  "My Profile": "என் சுயவிவரம்",
   "Home & next steps": "முகப்பு & அடுத்த படிகள்",
+  "Home and Next Steps": "முகப்பு & அடுத்த படிகள்",
   "Appointments": "நேர ஒதுக்கீடுகள்",
   "Lab results & visits": "பரிசோதனை முடிவுகள் & வருகைகள்",
   "My medicines": "என் மருந்துகள்",
   "Bills & payments": "கட்டணங்கள் & ரசீதுகள்",
+  "Bills & Payments": "கட்டணங்கள் & ரசீதுகள்",
   "Messages": "செய்திகள்",
   "Reports & privacy": "அறிக்கைகள் & தனியுரிமை",
+  "Reports & Privacy": "அறிக்கைகள் & தனியுரிமை",
   "ABHA consent": "ஆபா ஒப்புதல்",
+  "ABHA Consent": "ஆபா ஒப்புதல்",
+  "PHR Health Locker": "PHR சுகாதார லாக்கர்",
+  "Scan & Share": "ஸ்கேன் & பகிர்",
   "Patient portal": "நோயாளி போர்டல்",
   "Daylight": "பகல்",
   "Evening": "மாலை",
@@ -615,14 +622,21 @@ const TA: Record<string, string> = {
 
 const ML: Record<string, string> = {
   "My profile": "എന്റെ പ്രൊഫൈൽ",
+  "My Profile": "എന്റെ പ്രൊഫൈൽ",
   "Home & next steps": "ഹോം & അടുത്ത ഘട്ടങ്ങൾ",
+  "Home and Next Steps": "ഹോം & അടുത്ത ഘട്ടങ്ങൾ",
   "Appointments": "അപ്പോയിന്റ്മെന്റുകൾ",
   "Lab results & visits": "ലാബ് ഫലങ്ങളും സന്ദർശനങ്ങളും",
   "My medicines": "എന്റെ മരുന്നുകൾ",
   "Bills & payments": "ബില്ലുകളും പേയ്മെന്റുകളും",
+  "Bills & Payments": "ബില്ലുകളും പേയ്മെന്റുകളും",
   "Messages": "സന്ദേശങ്ങൾ",
   "Reports & privacy": "റിപ്പോർട്ടുകളും സ്വകാര്യതയും",
+  "Reports & Privacy": "റിപ്പോർട്ടുകളും സ്വകാര്യതയും",
   "ABHA consent": "ആഭ സമ്മതം",
+  "ABHA Consent": "ആഭ സമ്മതം",
+  "PHR Health Locker": "PHR ഹെൽത്ത് ലോക്കർ",
+  "Scan & Share": "സ്കാൻ & ഷെയർ",
   "Patient portal": "രോഗി പോർട്ടൽ",
   "Daylight": "പകൽ",
   "Evening": "രാത്രി",
@@ -706,14 +720,21 @@ const ML: Record<string, string> = {
 
 const MR: Record<string, string> = {
   "My profile": "माझी प्रोफाइल",
+  "My Profile": "माझी प्रोफाइल",
   "Home & next steps": "मुख्यपृष्ठ व पुढील पायऱ्या",
+  "Home and Next Steps": "मुख्यपृष्ठ व पुढील पायऱ्या",
   "Appointments": "अपॉइंटमेंट्स",
   "Lab results & visits": "चाचणी अहवाल व भेटी",
   "My medicines": "माझी औषधे",
   "Bills & payments": "बिले व पेमेंट",
+  "Bills & Payments": "बिले व पेमेंट",
   "Messages": "संदेश",
   "Reports & privacy": "अहवाल व गोपनीयता",
+  "Reports & Privacy": "अहवाल व गोपनीयता",
   "ABHA consent": "आभा संमती",
+  "ABHA Consent": "आभा संमती",
+  "PHR Health Locker": "PHR हेल्थ लॉकर",
+  "Scan & Share": "स्कॅन व शेअर",
   "Patient portal": "रुग्ण पोर्टल",
   "Daylight": "दिवस",
   "Evening": "संध्याकाळ",
@@ -797,14 +818,21 @@ const MR: Record<string, string> = {
 
 const KN: Record<string, string> = {
   "My profile": "ನನ್ನ ಪ್ರೊಫೈಲ್",
+  "My Profile": "ನನ್ನ ಪ್ರೊಫೈಲ್",
   "Home & next steps": "ಮುಖಪುಟ ಮತ್ತು ಮುಂದಿನ ಹಂತಗಳು",
+  "Home and Next Steps": "ಮುಖಪುಟ ಮತ್ತು ಮುಂದಿನ ಹಂತಗಳು",
   "Appointments": "ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್‌ಗಳು",
   "Lab results & visits": "ಲ್ಯಾಬ್ ಫಲಿತಾಂಶಗಳು ಮತ್ತು ಭೇಟಿಗಳು",
   "My medicines": "ನನ್ನ ಔಷಧಿಗಳು",
   "Bills & payments": "ಬಿಲ್‌ಗಳು ಮತ್ತು ಪಾವತಿಗಳು",
+  "Bills & Payments": "ಬಿಲ್‌ಗಳು ಮತ್ತು ಪಾವತಿಗಳು",
   "Messages": "ಸಂದೇಶಗಳು",
   "Reports & privacy": "ವರದಿಗಳು ಮತ್ತು ಗೌಪ್ಯತೆ",
+  "Reports & Privacy": "ವರದಿಗಳು ಮತ್ತು ಗೌಪ್ಯತೆ",
   "ABHA consent": "ಆಭಾ ಒಪ್ಪಿಗೆ",
+  "ABHA Consent": "ಆಭಾ ಒಪ್ಪಿಗೆ",
+  "PHR Health Locker": "PHR ಹೆಲ್ತ್ ಲಾಕರ್",
+  "Scan & Share": "ಸ್ಕ್ಯಾನ್ ಮತ್ತು ಶೇರ್",
   "Patient portal": "ರೋಗಿ ಪೋರ್ಟಲ್",
   "Daylight": "ಹಗಲು",
   "Evening": "ಸಂಜೆ",
@@ -930,10 +958,15 @@ export function useDomTranslate(root: RefObject<HTMLElement | null>, lang: Lang,
     const el = root.current;
     if (!el) return;
     const dict = lang === "en" ? null : DICTS[lang];
+    const dictLower = dict
+      ? Object.fromEntries(Object.entries(dict).map(([k, v]) => [k.toLowerCase(), v]))
+      : null;
+    const lookup = (en: string) => (dict ? dict[en] ?? dictLower?.[en.toLowerCase()] : undefined);
     let busy = false;
     const swap = (cur: string, rec: { en: string; tr: string } | undefined): [string, string | null] => {
       const english = rec && cur === rec.tr ? rec.en : cur;
-      const want = dict ? dict[english] ?? english : english;
+      const found = lookup(english);
+      const want = dict ? found ?? english : english;
       return [english, want !== cur ? want : null];
     };
     const textOf = (n: Node) => {
@@ -941,7 +974,8 @@ export function useDomTranslate(root: RefObject<HTMLElement | null>, lang: Lang,
       const cur = raw.trim();
       if (!cur) return;
       const [english, next] = swap(cur, seen.get(n));
-      if (dict && dict[english]) seen.set(n, { en: english, tr: dict[english] });
+      const found = lookup(english);
+      if (found) seen.set(n, { en: english, tr: found });
       if (next !== null) n.nodeValue = raw.replace(cur, next);
     };
     const attrsOf = (e: Element) => {
@@ -950,7 +984,8 @@ export function useDomTranslate(root: RefObject<HTMLElement | null>, lang: Lang,
         const v = e.getAttribute(a);
         if (v == null) continue;
         const [english, next] = swap(v, recs[a]);
-        if (dict && dict[english]) recs[a] = { en: english, tr: dict[english] };
+        const found = lookup(english);
+        if (found) recs[a] = { en: english, tr: found };
         if (next !== null) e.setAttribute(a, next);
       }
       seenAttr.set(e, recs);
