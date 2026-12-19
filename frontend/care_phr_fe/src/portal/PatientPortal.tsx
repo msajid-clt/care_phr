@@ -54,20 +54,23 @@ type Summary = { date: string; now: string; radius_m: number; patients: PatientB
 type Abha = { abdm: { active: boolean }; patients: { patient: { id: string }; abha_number?: string | null; abha_address?: string | null }[] };
 type AbhaShare = { choices: Record<string, boolean>; saved_at: string | null };
 
-type Tab = "profile" | "home" | "appointments" | "records" | "phr_locker" | "meds" | "bills" | "messages" | "consents" | "abha" | "scan_share";
-const TABS: { id: Tab; label: string; icon: typeof Home }[] = [
-  { id: "profile", label: "My profile", icon: User },
-  { id: "home", label: "Home & next steps", icon: Home },
+type Tab = "home" | "appointments" | "records" | "meds" | "bills" | "messages" | "consents" | "scan_share" | "phr_locker" | "abha" | "profile";
+const TABS_ROW_1: { id: Tab; label: string; icon: typeof Home }[] = [
+  { id: "home", label: "Home and Next Steps", icon: Home },
   { id: "appointments", label: "Appointments", icon: Calendar },
   { id: "records", label: "Lab results & visits", icon: FlaskConical },
-  { id: "phr_locker", label: "PHR Health Locker", icon: FileText },
   { id: "meds", label: "My medicines", icon: Pill },
-  { id: "bills", label: "Bills & payments", icon: CreditCard },
+  { id: "bills", label: "Bills & Payments", icon: CreditCard },
   { id: "messages", label: "Messages", icon: MessageSquare },
-  { id: "consents", label: "Reports & privacy", icon: FileSignature },
-  { id: "abha", label: "ABHA consent", icon: ShieldCheck },
-  { id: "scan_share", label: "Scan & Share", icon: QrCode },
 ];
+const TABS_ROW_2: { id: Tab; label: string; icon: typeof Home }[] = [
+  { id: "consents", label: "Reports & Privacy", icon: FileSignature },
+  { id: "scan_share", label: "Scan & Share", icon: QrCode },
+  { id: "phr_locker", label: "PHR Health Locker", icon: FileText },
+  { id: "abha", label: "ABHA Consent", icon: ShieldCheck },
+  { id: "profile", label: "My Profile", icon: User },
+];
+const TABS = [...TABS_ROW_1, ...TABS_ROW_2];
 // links into the earlier portal (CARE's own "Book appointment" button goes to #book)
 const OLD_HASH: Record<string, Tab> = {
   book: "appointments", admission: "appointments", reports: "records", tests: "records", records: "records", rx: "meds",
@@ -797,16 +800,20 @@ export default function PatientPortal({ selectedPatientId, selectPatient }: {
             </button>
           </div>
         </div>
-        <nav className="pp-wrap pp-tabs" role="tablist" aria-label="Patient portal">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const n = t.id === "messages" ? unseen.length : t.id === "meds" ? (meds.meds?.active.filter((x) => x.refill?.status === "visit").length ?? 0) : 0;
-            return (
-              <button key={t.id} type="button" role="tab" className="pp-tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>
-                <Icon size={16} /> {t.label}{n > 0 && <span className="pp-badge">{n}</span>}
-              </button>
-            );
-          })}
+        <nav className="pp-wrap pp-tabs-rows" role="tablist" aria-label="Patient portal">
+          {[TABS_ROW_1, TABS_ROW_2].map((row, ri) => (
+            <div key={ri} className="pp-tabs-row">
+              {row.map((t) => {
+                const Icon = t.icon;
+                const n = t.id === "messages" ? unseen.length : t.id === "meds" ? (meds.meds?.active.filter((x) => x.refill?.status === "visit").length ?? 0) : 0;
+                return (
+                  <button key={t.id} type="button" role="tab" className="pp-tab" aria-selected={tab === t.id} onClick={() => go(t.id)}>
+                    <Icon size={16} /> {t.label}{n > 0 && <span className="pp-badge">{n}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
       </header>
       <main className="pp-main">

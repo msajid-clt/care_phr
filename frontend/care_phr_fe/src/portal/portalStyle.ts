@@ -63,7 +63,9 @@ export const PORTAL_CSS = `
 .pp-seg{display:flex;align-items:center;gap:2px;padding:3px;border-radius:12px;border:1px solid var(--border);background:var(--card)}
 .pp-seg button{padding:4px 10px;border-radius:9px;font-size:.75rem;font-weight:600;border:0;background:none;color:var(--muted);cursor:pointer}
 .pp-seg button[aria-pressed=true]{background:var(--teal);color:#fff}
-.pp-tabs{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:4px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.pp-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-bottom:4px}
+.pp-tabs-rows{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding-bottom:4px}
+.pp-tabs-row{display:flex;flex-wrap:wrap;gap:8px}
 .pp-tab{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:12px;font-size:.78rem;font-weight:700;white-space:nowrap;
  border:1px solid transparent;background:var(--subtle);color:var(--ink);cursor:pointer;position:relative;transition:background .15s,color .15s}
 .pp-tab:hover{background:var(--sidebar-accent,#ECECEC);color:var(--teal-ink)}
