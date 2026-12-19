@@ -1,10 +1,32 @@
 import { useEffect, useState } from "react";
-import { Building2, CheckCircle2, FileText, QrCode, Search, ShieldCheck } from "lucide-react";
+import { Building2, CheckCircle2, Eye, FileText, QrCode, Search, ShieldCheck, X } from "lucide-react";
 import { dmy, portalApi } from "../opdApi";
+
+type LockerContent = {
+  type?: string;
+  doctor?: string;
+  department?: string;
+  facility?: string;
+  status?: string;
+  conclusion?: string;
+  note?: string;
+  advice?: string;
+  diagnoses?: string[];
+  items?: { name: string; dosage: string; status: string; note: string }[];
+  results?: { name: string; value: string; unit: string; range: string; interpretation: string }[];
+  notes?: { title: string; entries: { label: string; value: string }[] }[];
+  reference_number?: string;
+  display?: string;
+  hi_types?: string[];
+  linked_via?: string;
+  linked_at?: string | null;
+  entry?: Record<string, string>;
+  url?: string | null;
+};
 
 type LockerItem = {
   id: string; hi_type: string; title: string; date: string; source: string; provider: string;
-  patient_provided: boolean; url: string | null; summary: string;
+  patient_provided: boolean; url: string | null; summary: string; content?: LockerContent;
 };
 type ConsentRow = {
   id: string; consent_id: string; status: string; hiu_id: string; hiu_name: string; purpose_code: string;
@@ -15,6 +37,7 @@ type Provider = { id: string; name: string; type?: string };
 export function PhrLockerPanel({ patientId }: { patientId: string }) {
   const [locker, setLocker] = useState<{ hi_types: string[]; items: LockerItem[] } | null>(null);
   const [hiFilter, setHiFilter] = useState("");
+  const [viewing, setViewing] = useState<LockerItem | null>(null);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [provQ, setProvQ] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
@@ -45,14 +68,16 @@ export function PhrLockerPanel({ patientId }: { patientId: string }) {
     } catch (e) { setErr((e as Error).message); }
   };
 
-  const shown = (locker?.items ?? []).filter((i) => !hiFilter || i.hi_type === hiFilter);
+  const shown = (locker?.items ?? []).filter(
+    (i) => !hiFilter || i.hi_type === hiFilter || (i.content?.hi_types ?? []).includes(hiFilter)
+  );
 
   return (
     <div className="pp-stack">
       <section className="pp-card pp-stack">
         <h3 className="pp-h3"><FileText size={16} style={{ color: "var(--teal)" }} /> PHR Health Locker (Multi-HIP FHIR Records)</h3>
         <div className="pp-row">
-          <button type="button" className="pp-filter" aria-pressed={hiFilter === ""} onClick={() => setHiFilter("")}>All</button>
+          <button type="button" className="pp-filter" aria-pressed={hiFilter === ""} onClick={() => setHiFilter("")}>All ({locker?.items.length ?? 0})</button>
           {(locker?.hi_types ?? []).map((t) => (
             <button key={t} type="button" className="pp-filter" aria-pressed={hiFilter === t} onClick={() => setHiFilter(t)}>{t}</button>
           ))}
@@ -71,12 +96,119 @@ export function PhrLockerPanel({ patientId }: { patientId: string }) {
                   </div>
                   <div className="pp-xs pp-muted">{dmy(it.date)} · {it.provider}{it.summary ? ` · ${it.summary}` : ""}</div>
                 </div>
-                {it.url && <a className="pp-btn-o" href={it.url} target="_blank" rel="noreferrer">Open</a>}
+                <div className="pp-row">
+                  <button type="button" className="pp-btn-o" onClick={() => setViewing(it)}>
+                    <Eye size={14} /> View
+                  </button>
+                  {it.url && <a className="pp-btn-o" href={it.url} target="_blank" rel="noreferrer">Open file</a>}
+                </div>
               </div>
             ))}
           </div>
         ) : <div className="pp-sm pp-muted">No health records match this filter yet.</div>}
       </section>
+
+      {viewing && (
+        <div className="pp-overlay" onClick={() => setViewing(null)}>
+          <div className="pp-modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+            <div className="pp-between" style={{ alignItems: "center" }}>
+              <div>
+                <div className="pp-row">
+                  <span className="pp-pill pp-teal">{viewing.hi_type}</span>
+                  <span className="pp-xs pp-muted">{dmy(viewing.date)} · {viewing.provider}</span>
+                </div>
+                <h3 className="pp-h2" style={{ marginTop: 4 }}>{viewing.title}</h3>
+              </div>
+              <button type="button" className="pp-iconbtn" aria-label="Close" onClick={() => setViewing(null)}><X size={16} /></button>
+            </div>
+
+            {viewing.content?.type === "prescription" && (
+              <div className="pp-stack-s">
+                {viewing.content.doctor && <div className="pp-xs pp-muted">Prescribed by Dr {viewing.content.doctor}</div>}
+                <table className="phr-table">
+                  <thead><tr><th>Medicine</th><th>Dosage & Schedule</th><th>Status</th><th>Notes</th></tr></thead>
+                  <tbody>
+                    {(viewing.content.items ?? []).map((m, idx) => (
+                      <tr key={idx}>
+                        <td><strong>{m.name}</strong></td>
+                        <td>{m.dosage || "As directed"}</td>
+                        <td><span className="pp-pill pp-grey">{m.status}</span></td>
+                        <td className="pp-xs pp-muted">{m.note || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {viewing.content?.type === "diagnostic_report" && (
+              <div className="pp-stack-s">
+                {viewing.content.status && <div className="pp-xs pp-muted">Report status: <b>{viewing.content.status}</b></div>}
+                {viewing.content.conclusion && <div className="pp-subtle pp-sm"><b>Conclusion:</b> {viewing.content.conclusion}</div>}
+                {(viewing.content.results ?? []).length > 0 ? (
+                  <table className="phr-table">
+                    <thead><tr><th>Test Parameter</th><th>Result</th><th>Reference Range</th><th>Interpretation</th></tr></thead>
+                    <tbody>
+                      {(viewing.content.results ?? []).map((r, idx) => (
+                        <tr key={idx}>
+                          <td><strong>{r.name}</strong></td>
+                          <td>{r.value} {r.unit}</td>
+                          <td className="pp-xs pp-muted">{r.range || "—"}</td>
+                          <td className="pp-xs">{r.interpretation || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : <p className="pp-sm pp-muted">No individual lab parameters recorded yet.</p>}
+                {viewing.content.note && <div className="pp-xs pp-muted">Note: {viewing.content.note}</div>}
+              </div>
+            )}
+
+            {viewing.content?.type === "consultation" && (
+              <div className="pp-stack-s">
+                {viewing.content.doctor && <div className="pp-sm"><b>Doctor:</b> {viewing.content.doctor}</div>}
+                {viewing.content.department && <div className="pp-sm"><b>Department:</b> {viewing.content.department}</div>}
+                {(viewing.content.diagnoses ?? []).length > 0 && (
+                  <div className="pp-subtle pp-sm"><b>Diagnoses:</b> {viewing.content.diagnoses!.join(", ")}</div>
+                )}
+                {viewing.content.advice && (
+                  <div className="pp-subtle pp-sm" style={{ whiteSpace: "pre-wrap" }}><b>Advice:</b> {viewing.content.advice}</div>
+                )}
+                {(viewing.content.notes ?? []).map((n, idx) => (
+                  <div key={idx} className="pp-subtle pp-stack-s">
+                    <div className="pp-sm" style={{ fontWeight: 700 }}>{n.title}</div>
+                    {n.entries.map((e, j) => (
+                      <div key={j} className="pp-xs"><b>{e.label}:</b> {e.value}</div>
+                    ))}
+                  </div>
+                ))}
+                {!viewing.content.diagnoses?.length && !viewing.content.advice && !viewing.content.notes?.length && (
+                  <div className="pp-sm pp-muted">{viewing.summary || "Consultation recorded in AIIMS-CARE."}</div>
+                )}
+              </div>
+            )}
+
+            {viewing.content?.type === "care_context" && (
+              <div className="pp-subtle pp-stack-s pp-sm">
+                <div><b>Care Context Ref:</b> {viewing.content.reference_number}</div>
+                <div><b>Status:</b> {viewing.content.status}</div>
+                <div><b>Linked via:</b> {viewing.content.linked_via}</div>
+                <div><b>HI Types:</b> {(viewing.content.hi_types ?? []).join(", ")}</div>
+                {viewing.content.linked_at && <div><b>Linked on:</b> {dmy(viewing.content.linked_at)}</div>}
+              </div>
+            )}
+
+            {viewing.content?.type === "document" && (
+              <div className="pp-subtle pp-stack-s pp-sm">
+                <div><b>Type:</b> {viewing.content.entry?.category || viewing.content.kind || "Document"}</div>
+                {viewing.content.entry?.value && <div><b>Value:</b> {viewing.content.entry.value} {viewing.content.entry.unit || ""}</div>}
+                {viewing.content.entry?.notes && <div><b>Notes:</b> {viewing.content.entry.notes}</div>}
+                {viewing.url && <a className="pp-btn" style={{ alignSelf: "flex-start" }} href={viewing.url} target="_blank" rel="noreferrer">Open document</a>}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <section className="pp-card pp-stack">
         <h3 className="pp-h3"><Building2 size={16} style={{ color: "var(--teal)" }} /> Link External Hospital (HIP)</h3>

@@ -213,7 +213,7 @@ class PhrDiscoverLinkView(PortalMixin, APIView):
         }, status=201)
 
 
-def _locker_item(item_id, hi_type, title, date_str, source, provider, patient_provided=False, url=None, summary=""):
+def _locker_item(item_id, hi_type, title, date_str, source, provider, patient_provided=False, url=None, summary="", content=None):
     return {
         "id": item_id,
         "hi_type": hi_type,
@@ -224,22 +224,163 @@ def _locker_item(item_id, hi_type, title, date_str, source, provider, patient_pr
         "patient_provided": patient_provided,
         "url": url,
         "summary": summary,
+        "content": content or {},
     }
 
 
+def _obs_value(obs):
+    val = obs.value or {}
+    if isinstance(val, dict):
+        if val.get("value") is not None:
+            return str(val.get("value")), str((val.get("unit") or {}).get("display") or (val.get("unit") or {}).get("code") or "")
+        if val.get("string") is not None:
+            return str(val.get("string")), ""
+    return str(val or ""), ""
+
+
+def _obs_range(obs):
+    refs = obs.reference_range or []
+    if isinstance(refs, list) and refs:
+        r0 = refs[0] if isinstance(refs[0], dict) else {}
+        lo = (r0.get("min") or {}).get("value") if isinstance(r0.get("min"), dict) else r0.get("min")
+        hi = (r0.get("max") or {}).get("value") if isinstance(r0.get("max"), dict) else r0.get("max")
+        if lo is not None or hi is not None:
+            return f"{lo if lo is not None else ''} - {hi if hi is not None else ''}".strip(" -")
+    return ""
+
+
 class PhrLockerView(PortalMixin, APIView):
-    """GET /api/care_phr/phr/locker/?patient=&hi_type=&q= -> unified FHIR Health Locker across HIPs & uploads."""
+    """GET /api/care_phr/phr/locker/?patient=&hi_type=&q= -> unified FHIR Health Locker with viewable record contents."""
 
     def get(self, request):
-        from care.emr.models import FileUpload
+        from care.emr.models import (
+            DiagnosticReport,
+            FileUpload,
+            MedicationRequest,
+            Observation,
+            QuestionnaireResponse,
+        )
+        from care_quota import emr_timeline as tl
         from care_quota import portal_care
+        from care_quota.opd_views import dosage_text
 
         p = _patient_or_404(self, request.query_params.get("patient"))
         hi_filter = (request.query_params.get("hi_type") or "").strip()
         q = (request.query_params.get("q") or "").strip().lower()
         items = []
 
-        # 1. Patient-uploaded documents & self-reported WellnessRecords
+        # 1. OP Prescriptions grouped by encounter (HI Type: Prescription)
+        rx_by_enc = {}
+        for m in (
+            MedicationRequest.objects.filter(patient=p, deleted=False)
+            .exclude(status__in=["entered_in_error", "cancelled", "draft"])
+            .select_related("encounter__facility", "requester", "requested_product")
+            .order_by("-authored_on", "-created_date")[:120]
+        ):
+            enc_id = str(m.encounter.external_id) if m.encounter_id else f"standalone-{m.external_id}"
+            grp = rx_by_enc.setdefault(enc_id, {
+                "date": rules.local(m.authored_on or m.created_date).date().isoformat(),
+                "facility": m.encounter.facility.name if m.encounter_id and m.encounter.facility_id else "AIIMS-CARE",
+                "doctor": tl.name(m.requester) if m.requester_id else "",
+                "items": [],
+            })
+            name = (m.requested_product.name if m.requested_product_id else "") or tl.display(m.medication) or "Medicine"
+            grp["items"].append({
+                "name": name,
+                "dosage": dosage_text(m.dosage_instruction or []),
+                "status": m.status or "active",
+                "note": m.note or "",
+            })
+        for enc_id, grp in rx_by_enc.items():
+            med_names = ", ".join(x["name"] for x in grp["items"][:3])
+            extra = f" (+{len(grp['items']) - 3} more)" if len(grp["items"]) > 3 else ""
+            items.append(_locker_item(
+                f"rx-{enc_id}", "Prescription", f"OP Prescription ({len(grp['items'])} medicine{'s' if len(grp['items']) != 1 else ''})",
+                grp["date"], "aiims_care", grp["facility"],
+                summary=f"{med_names}{extra}" + (f" · Dr {grp['doctor']}" if grp["doctor"] else ""),
+                content={"type": "prescription", "doctor": grp["doctor"], "facility": grp["facility"], "items": grp["items"]},
+            ))
+
+        # 2. Diagnostic Reports & Lab Observations (HI Type: DiagnosticReport)
+        drs = list(
+            DiagnosticReport.objects.filter(patient=p, deleted=False)
+            .exclude(status="entered_in_error")
+            .select_related("encounter__facility", "service_request__requester")
+            .order_by("-created_date")[:60]
+        )
+        obs_by_dr = {}
+        if drs:
+            for obs in Observation.objects.filter(diagnostic_report_id__in=[d.id for d in drs], deleted=False).order_by("id"):
+                val_s, unit_s = _obs_value(obs)
+                interp = obs.interpretation or {}
+                interp_s = interp.get("display") if isinstance(interp, dict) else str(interp or "")
+                obs_by_dr.setdefault(obs.diagnostic_report_id, []).append({
+                    "name": tl.display(obs.main_code) or "Parameter",
+                    "value": val_s,
+                    "unit": unit_s,
+                    "range": _obs_range(obs),
+                    "interpretation": interp_s,
+                })
+        for dr in drs:
+            title = (dr.service_request.title if dr.service_request_id else "") or tl.display(dr.code) or "Diagnostic Report"
+            fac = dr.encounter.facility.name if dr.encounter_id and dr.encounter.facility_id else "AIIMS-CARE"
+            results = obs_by_dr.get(dr.id, [])
+            summary = dr.conclusion or (f"{len(results)} test parameter(s) recorded" if results else f"Status: {dr.status}")
+            items.append(_locker_item(
+                f"dr-{dr.external_id}", "DiagnosticReport", title,
+                rules.local(dr.created_date).date().isoformat(), "aiims_care", fac,
+                summary=summary,
+                content={
+                    "type": "diagnostic_report",
+                    "status": dr.status,
+                    "conclusion": dr.conclusion or "",
+                    "note": dr.note or "",
+                    "results": results,
+                },
+            ))
+
+        # 3. Hospital Visits, OPD Notes & Discharge Summaries (OPConsultation / DischargeSummary)
+        notes_by_enc = {}
+        try:
+            for qr in (
+                QuestionnaireResponse.objects.filter(patient=p, deleted=False)
+                .select_related("questionnaire", "encounter")
+                .order_by("-created_date")[:60]
+            ):
+                if not qr.encounter_id:
+                    continue
+                q_title = qr.questionnaire.title if qr.questionnaire_id else "Clinical Note"
+                entries = []
+                for resp in (qr.responses or []):
+                    if not isinstance(resp, dict):
+                        continue
+                    vals = resp.get("values") or []
+                    text_vals = [str(v.get("value")) for v in vals if isinstance(v, dict) and v.get("value") not in (None, "")]
+                    if text_vals:
+                        entries.append({"label": resp.get("question_id") or "Note", "value": ", ".join(text_vals)})
+                if entries:
+                    notes_by_enc.setdefault(str(qr.encounter.external_id), []).append({"title": q_title, "entries": entries[:20]})
+        except Exception:  # noqa: BLE001
+            pass
+
+        for v in portal_care.visits(p)[:40]:
+            hi_type = "DischargeSummary" if v["kind"] == "discharge" else "OPConsultation"
+            enc_notes = notes_by_enc.get(v["id"], [])
+            items.append(_locker_item(
+                f"visit-{v['id']}", hi_type, v["title"], v["date"], "aiims_care",
+                v["facility"] or "AIIMS-CARE", summary=v.get("plain_summary") or "",
+                content={
+                    "type": "consultation",
+                    "doctor": v.get("doctor") or "",
+                    "department": v.get("department") or "",
+                    "facility": v.get("facility") or "AIIMS-CARE",
+                    "diagnoses": v.get("diagnoses") or [],
+                    "advice": v.get("advice") or "",
+                    "notes": enc_notes,
+                },
+            ))
+
+        # 4. Patient-uploaded documents & self-reported WellnessRecords
         for f in FileUpload.objects.filter(file_type="patient", associating_id=str(p.external_id),
                                            upload_completed=True, is_archived=False).order_by("-created_date")[:60]:
             meta = f.meta or {}
@@ -248,38 +389,43 @@ class PhrLockerView(PortalMixin, APIView):
                 url = f.files_manager.read_signed_url(f, duration=900)
             except Exception:  # noqa: BLE001
                 url = None
+            entry = meta.get("entry") or {}
             items.append(_locker_item(
                 str(f.external_id), hi_type, f.name, f.created_date.date().isoformat(),
                 "patient_upload", "Patient-provided" if meta.get("source") == "patient_portal" else "AIIMS-CARE",
                 patient_provided=meta.get("source") == "patient_portal", url=url,
+                summary=f"{entry.get('value', '')} {entry.get('unit', '')}".strip() or meta.get("kind", "Document"),
+                content={"type": "document", "kind": meta.get("kind", "Document"), "entry": entry, "url": url},
             ))
 
-        # 2. Hospital visits & discharge summaries
-        for v in portal_care.visits(p)[:40]:
-            hi_type = "DischargeSummary" if v["kind"] == "discharge" else "OPConsultation"
-            items.append(_locker_item(
-                v["id"], hi_type, v["title"], v["date"], "aiims_care",
-                v["facility"] or "AIIMS-CARE", summary=v.get("plain_summary") or "",
-            ))
-
-        # 3. Linked ABDM care contexts (including external HIPs)
+        # 5. Linked ABDM care contexts (including shared ABHA records & external HIPs)
         if integrations.status("abdm")["active"]:
             try:
                 from abdm.models import AbdmCareContext
 
                 for ctx in AbdmCareContext.objects.filter(patient=p).order_by("-linked_at", "-created_date")[:40]:
-                    hi_type = (ctx.hi_types or ["OPConsultation"])[0]
+                    hi_types = ctx.hi_types or ["OPConsultation"]
+                    hi_type = hi_types[0]
                     items.append(_locker_item(
-                        ctx.reference_number, hi_type, ctx.display or ctx.reference_number,
+                        f"ctx-{ctx.reference_number}", hi_type, ctx.display or ctx.reference_number,
                         (ctx.linked_at or ctx.created_date).date().isoformat(),
-                        ctx.linked_via or "abdm_hip", "ABDM Linked HIP",
-                        summary=f"HI Types: {', '.join(ctx.hi_types or [])}",
+                        ctx.linked_via or "abdm_hip", "ABDM Linked / Shared via ABHA",
+                        summary=f"Ref: {ctx.reference_number} · HI Types: {', '.join(hi_types)}",
+                        content={
+                            "type": "care_context",
+                            "reference_number": ctx.reference_number,
+                            "display": ctx.display or ctx.reference_number,
+                            "hi_types": hi_types,
+                            "status": ctx.status,
+                            "linked_via": ctx.linked_via or "abdm",
+                            "linked_at": ctx.linked_at.isoformat() if ctx.linked_at else None,
+                        },
                     ))
             except Exception:  # noqa: BLE001
                 pass
 
         if hi_filter and hi_filter in HI_TYPES:
-            items = [i for i in items if i["hi_type"] == hi_filter]
+            items = [i for i in items if i["hi_type"] == hi_filter or hi_filter in (i.get("content") or {}).get("hi_types", [])]
         if q:
             items = [i for i in items if q in i["title"].lower() or q in i["provider"].lower() or q in i["summary"].lower()]
         items.sort(key=lambda i: i["date"], reverse=True)
