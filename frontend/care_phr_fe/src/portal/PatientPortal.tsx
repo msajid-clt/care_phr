@@ -508,7 +508,7 @@ export default function PatientPortal({ selectedPatientId, selectPatient }: {
   const homeTab = (
     <>
       <div>
-        <h1 className="pp-h1">{greeting(new Date())}, {first}</h1>
+        <h1 className="pp-h1"><span>{greeting(new Date())}</span>, {first}</h1>
         <p className="pp-sm pp-muted" style={{ margin: "2px 0 0" }}>Here is your next hospital visit and today's care plan.</p>
       </div>
       <NoticeCards notices={b.notices ?? []} onChanged={load} />
