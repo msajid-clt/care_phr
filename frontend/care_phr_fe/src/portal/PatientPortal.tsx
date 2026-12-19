@@ -502,7 +502,9 @@ export default function PatientPortal({ selectedPatientId, selectPatient }: {
   const prefsNudge = b.message_prefs?.consent ? null : (
     <button type="button" className="pp-card-s pp-click" onClick={() => go("consents")}
       style={{ textAlign: "left", borderColor: "color-mix(in srgb, var(--amber) 40%, transparent)", background: "var(--amber-soft)", color: "var(--ink)", width: "100%" }}>
-      <b className="pp-sm">Choose how the hospital may message you.</b> <span className="pp-xs">{consentSummary(b.message_prefs ?? null)} Tap to choose SMS or WhatsApp for appointments, token alerts and results.</span>
+      <b className="pp-sm">Choose how the hospital may message you.</b>{" "}
+      <span className="pp-xs">{consentSummary(b.message_prefs ?? null)}</span>{" "}
+      <span className="pp-xs">Tap to choose SMS or WhatsApp for appointments, token alerts and results.</span>
     </button>
   );
   const homeTab = (
